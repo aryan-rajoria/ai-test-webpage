@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- SEO: Updated Title -->
+    <title>LLM API Tester - Test OpenAI-Compliant Streaming APIs</title>
+    
+    <!-- SEO: Meta Description -->
+    <meta name="description" content="A simple, powerful web tool to test any OpenAI-compliant LLM API. Instantly check streaming responses from models like GPT-4o, Llama 3, Groq, or local LLMs.">
+    
+    <!-- SEO: Meta Keywords (Less critical for Google, but can help) -->
+    <meta name="keywords" content="llm api tester, test openai api, openai compliant api, streaming api tester, chat completions, llm playground, test local llm, gpt-4o, llama 3, groq api, javascript llm api">
+    
+    <!-- SEO: Open Graph tags for social sharing -->
+    <meta property="og:title" content="LLM API Tester - Test OpenAI-Compliant APIs">
+    <meta property="og:description" content="A simple web tool to instantly test streaming responses from any OpenAI-compliant LLM API.">
+    <meta property="og:type" content="website">
+    
+    <!-- Load Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Use the Inter font, a clean sans-serif */
+        body {
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        /* Style for the response container */
+        #response-container {
+            font-family: "Courier New", Courier, monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900">
+
+    <!-- SEO: Use <main> tag for primary content -->
+    <main class="container mx-auto max-w-3xl p-4 md:p-8">
+        
+        <!-- SEO: Descriptive H1 -->
+        <h1 class="text-3xl font-bold text-center mb-4 text-gray-800">OpenAI-Compliant LLM API Tester</h1>
+        
+        <!-- SEO: Introductory paragraph with keywords -->
+        <p class="text-center text-gray-600 mb-6">
+            Instantly test and debug streaming responses from any OpenAI-compliant API. Perfect for checking models from OpenAI, Groq, Together, or your own local LLM server.
+        </p>
+
+        <div class="space-y-6 bg-white p-6 md:p-8 rounded-lg shadow-md">
+            
+            <!-- API Configuration Section -->
+            <section class="space-y-4" aria-labelledby="api-config-heading">
+                <h2 id="api-config-heading" class="text-xl font-semibold border-b pb-2">API Configuration</h2>
+                <div>
+                    <label for="api-key" class="block text-sm font-medium text-gray-700 mb-1">API Key</label>
+                    <input type="password" id="api-key" placeholder="Enter your API key (e.g., sk-...)" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label for="api-url" class="block text-sm font-medium text-gray-700 mb-1">API Base URL</label>
+                    <input type="text" id="api-url" placeholder="e.g., https://api.openai.com/v1" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label for="model-name" class="block text-sm font-medium text-gray-700 mb-1">Model Name</label>
+                    <input type="text" id="model-name" placeholder="e.g., gpt-4o, llama3-8b-8192" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </section>
+
+            <!-- Prompts Section -->
+            <section class="space-y-4" aria-labelledby="prompts-heading">
+                <h2 id="prompts-heading" class="text-xl font-semibold border-b pb-2">Prompts</h2>
+                <div>
+                    <label for="system-prompt" class="block text-sm font-medium text-gray-700 mb-1">System Prompt</label>
+                    <textarea id="system-prompt" rows="3" placeholder="e.g., You are a helpful assistant." class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"></textarea>
+                </div>
+                <div>
+                    <label for="user-prompt" class="block text-sm font-medium text-gray-700 mb-1">User Prompt</label>
+                    <textarea id="user-prompt" rows="5" placeholder="Enter your message here..." class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"></textarea>
+                </div>
+            </section>
+
+            <!-- Action Button -->
+            <button id="send-btn" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-md shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors duration-200">
+                Send Request
+            </button>
+
+            <!-- Output Section -->
+            <section class="output" aria-labelledby="output-heading">
+                <h2 id="output-heading" class="text-xl font-semibold mb-2">API Response</h2>
+                <div id="status" class="status text-sm text-gray-600 italic mb-2">Ready...</div>
+                <div class_name="w-full p-4 bg-gray-900 text-green-300 rounded-md shadow-inner min-h-[150px] overflow-x-auto">
+                    <pre id="response-container"></pre>
+                </div>
+            </section>
+        </div>
+    </main>
+    
+    <!-- SEO: Simple footer for context -->
+    <footer class="text-center p-4 mt-8 text-gray-500 text-sm">
+        <p>A lightweight, single-file tool for testing LLM APIs. No installation required.</p>
+    </footer>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // --- Element References ---
+            const sendButton = document.getElementById("send-btn");
+            const apiKeyInput = document.getElementById("api-key");
+            const baseUrlInput = document.getElementById("api-url");
+            const modelNameInput = document.getElementById("model-name");
+            const systemPromptInput = document.getElementById("system-prompt");
+            const userPromptInput = document.getElementById("user-prompt");
+            const statusElement = document.getElementById("status");
+            const responseContainer = document.getElementById("response-container");
+
+            const STORAGE_KEY = 'llmApiTesterConfig';
+
+            // --- Browser Storage ---
+
+            /**
+             * Load configuration from localStorage and pre-fill the form.
+             */
+            function loadConfig() {
+                try {
+                    const config = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+                    apiKeyInput.value = config.apiKey || '';
+                    baseUrlInput.value = config.baseUrl || '';
+                    modelNameInput.value = config.modelName || '';
+                    systemPromptInput.value = config.systemPrompt || '';
+                } catch (error) {
+                    console.error("Failed to load config:", error);
+                }
+            }
+
+            /**
+             * Save configuration to localStorage.
+             */
+            function saveConfig() {
+                try {
+                    const config = {
+                        apiKey: apiKeyInput.value,
+                        baseUrl: baseUrlInput.value,
+                        modelName: modelNameInput.value,
+                        systemPrompt: systemPromptInput.value,
+                    };
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+                } catch (error) {
+                    console.error("Failed to save config:", error);
+                }
+            }
+
+            // --- API Call Logic ---
+
+            /**
+             * Main function to call the streaming LLM API.
+             */
+            async function callLLMApi() {
+                saveConfig(); // Save settings on every call
+
+                // 1. Get values and validate
+                const apiKey = apiKeyInput.value;
+                const baseUrl = baseUrlInput.value;
+                const modelName = modelNameInput.value;
+                const userPrompt = userPromptInput.value;
+
+                if (!apiKey || !baseUrl || !modelName || !userPrompt) {
+                    setStatus("Error: Please fill in API Key, Base URL, Model, and User Prompt.", true);
+                    return;
+                }
+
+                // 2. Set loading state
+                setStatus("Calling API, please wait...");
+                responseContainer.textContent = ""; // Clear previous response
+                sendButton.disabled = true;
+
+                // 3. Construct URL and request body
+                const fullEndpointUrl = `${baseUrl.replace(/\/$/, '')}/chat/completions`;
+                const requestBody = {
+                    model: modelName,
+                    messages: [
+                        { role: "system", content: systemPromptInput.value },
+                        { role: "user", content: userPrompt }
+                    ],
+                    stream: true, // Enable streaming
+                };
+
+                try {
+                    // 4. Make the fetch call
+                    const response = await fetch(fullEndpointUrl, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${apiKey}`
+                        },
+                        body: JSON.stringify(requestBody)
+                    });
+
+                    // 5. Handle HTTP errors
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({}));
+                        const errorMsg = errorData?.error?.message || `HTTP error! Status: ${response.status}`;
+                        throw new Error(errorMsg);
+                    }
+
+                    // 6. Read the stream
+                    setStatus("Streaming response...");
+                    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+                    
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) break;
+
+                        // Process each line in the chunk (which may contain multiple lines)
+                        const lines = value.split('\n').filter(line => line.trim() !== '');
+                        for (const line of lines) {
+                            if (line.startsWith('data: ')) {
+                                const data = line.substring(6).trim(); // Get the JSON part
+                                
+                                if (data === '[DONE]') {
+                                    setStatus("Stream complete.");
+                                    // SEO: Update title on success
+                                    document.title = "Success! - LLM API Tester";
+                                    return; // Exit the loop
+                                }
+                                
+                                try {
+                                    const json = JSON.parse(data);
+                                    const content = json.choices?.[0]?.delta?.content;
+                                    if (content) {
+                                        responseContainer.textContent += content;
+                                    }
+                                } catch (e) {
+                                    console.warn("Could not parse JSON line:", data, e);
+                                }
+                            }
+                        }
+                    }
+                    setStatus("Stream finished.");
+                    // SEO: Update title on success
+                    document.title = "Finished! - LLM API Tester";
+
+                } catch (error) {
+                    console.error("API Call Failed:", error);
+                    setStatus(`Error: ${error.message}`, true);
+                    // SEO: Update title on error
+                    document.title = "Error - LLM API Tester";
+                } finally {
+                    sendButton.disabled = false; // Re-enable the button
+                }
+            }
+            
+            /**
+             * Helper function to update the status message.
+             */
+            function setStatus(message, isError = false) {
+                statusElement.textContent = message;
+                statusElement.className = isError ? 'status text-sm text-red-600 font-bold mb-2' : 'status text-sm text-gray-600 italic mb-2';
+            }
+
+            // --- Initial Setup ---
+            sendButton.addEventListener("click", callLLMApi);
+            loadConfig(); // Load settings when the page loads
+        });
+    </script>
+</body>
+</html>
